@@ -48,6 +48,45 @@ const MOCK_USERS: User[] = [
     bio: 'Associate Professor of Management',
     createdAt: '2023-01-05',
     updatedAt: '2024-11-01'
+  },
+  {
+    id: 'student3',
+    name: 'Mike Chen',
+    email: 'mike@campus.edu',
+    role: 'student',
+    course: 'Electrical Engineering',
+    department: 'Engineering',
+    year: 2,
+    avatar: 'https://i.pravatar.cc/150?img=5',
+    bio: 'Interested in circuit design',
+    createdAt: '2024-01-10',
+    updatedAt: '2024-11-01'
+  },
+  {
+    id: 'student4',
+    name: 'Emma Davis',
+    email: 'emma@campus.edu',
+    role: 'student',
+    course: 'Computer Science',
+    department: 'Engineering',
+    year: 1,
+    avatar: 'https://i.pravatar.cc/150?img=6',
+    bio: 'First year CS student',
+    createdAt: '2024-01-12',
+    updatedAt: '2024-11-01'
+  },
+  {
+    id: 'student5',
+    name: 'David Wilson',
+    email: 'david@campus.edu',
+    role: 'student',
+    course: 'Computer Science',
+    department: 'Engineering',
+    year: 1,
+    avatar: 'https://i.pravatar.cc/150?img=7',
+    bio: 'Exploring programming languages',
+    createdAt: '2024-01-15',
+    updatedAt: '2024-11-01'
   }
 ];
 
@@ -183,11 +222,14 @@ const MOCK_DISCUSSIONS: Discussion[] = [
     title: 'Best practices for React hooks',
     content: 'What are the best practices when using React hooks? I\'m especially interested in custom hooks.',
     category: 'academic',
+    branch: '23CSE',
     authorId: 'student1',
     authorName: 'Alex Johnson',
     authorRole: 'student',
     authorAvatar: 'https://i.pravatar.cc/150?img=1',
     replies: 5,
+    upvotes: 15,
+    downvotes: 3,
     likes: 12,
     views: 47,
     createdAt: '2024-11-20',
@@ -195,12 +237,26 @@ const MOCK_DISCUSSIONS: Discussion[] = [
     comments: [
       {
         id: 'comment1',
-        content: 'Great question! Here are some key practices...',
+        content: 'Great question! Always make sure to use hooks at the top level of your component and only call them from React functions.',
         authorId: 'faculty1',
         authorName: 'Dr. Michael Brown',
         authorRole: 'faculty',
         authorAvatar: 'https://i.pravatar.cc/150?img=3',
+        upvotes: 8,
+        downvotes: 0,
         likes: 8,
+        createdAt: '2024-11-21'
+      },
+      {
+        id: 'comment2',
+        content: 'I found this custom hook for form handling really helpful!',
+        authorId: 'student2',
+        authorName: 'Sarah Williams',
+        authorRole: 'student',
+        authorAvatar: 'https://i.pravatar.cc/150?img=2',
+        upvotes: 5,
+        downvotes: 1,
+        likes: 4,
         createdAt: '2024-11-21'
       }
     ]
@@ -208,17 +264,149 @@ const MOCK_DISCUSSIONS: Discussion[] = [
   {
     id: 'disc2',
     title: 'Study group for final exams',
-    content: 'Anyone interested in forming a study group? We can meet in the library or study rooms.',
+    content: 'Anyone interested in forming a study group for Computer Science finals? We can meet in the library or study rooms.',
     category: 'general',
+    branch: '23CSE',
     authorId: 'student2',
     authorName: 'Sarah Williams',
     authorRole: 'student',
     authorAvatar: 'https://i.pravatar.cc/150?img=2',
     replies: 8,
-    likes: 15,
+    upvotes: 23,
+    downvotes: 2,
+    likes: 21,
     views: 62,
     createdAt: '2024-11-19',
-    updatedAt: '2024-11-22'
+    updatedAt: '2024-11-22',
+    comments: [
+      {
+        id: 'comment3',
+        content: 'I\'m interested! When are you planning to meet?',
+        authorId: 'student1',
+        authorName: 'Alex Johnson',
+        authorRole: 'student',
+        authorAvatar: 'https://i.pravatar.cc/150?img=1',
+        upvotes: 3,
+        downvotes: 0,
+        likes: 3,
+        createdAt: '2024-11-20'
+      }
+    ]
+  },
+  {
+    id: 'disc3',
+    title: 'Circuit Analysis Tips for 23EEE',
+    content: 'Struggling with the recent circuit analysis assignment? Let\'s discuss approaches and share resources.',
+    category: 'academic',
+    branch: '23EEE',
+    authorId: 'student3',
+    authorName: 'Mike Chen',
+    authorRole: 'student',
+    authorAvatar: 'https://i.pravatar.cc/150?img=5',
+    replies: 12,
+    upvotes: 34,
+    downvotes: 1,
+    likes: 33,
+    views: 89,
+    createdAt: '2024-11-18',
+    updatedAt: '2024-11-22',
+    comments: [
+      {
+        id: 'comment4',
+        content: 'The nodal analysis method worked best for me. Check the textbook chapter 4.',
+        authorId: 'faculty1',
+        authorName: 'Dr. Michael Brown',
+        authorRole: 'faculty',
+        authorAvatar: 'https://i.pravatar.cc/150?img=3',
+        upvotes: 12,
+        downvotes: 0,
+        likes: 12,
+        createdAt: '2024-11-19'
+      }
+    ]
+  },
+  {
+    id: 'disc4',
+    title: 'Welcome 24CSE Freshers!',
+    content: 'Welcome all new Computer Science students! Feel free to ask any questions about campus life, courses, or anything else.',
+    category: 'general',
+    branch: '24CSE',
+    authorId: 'faculty1',
+    authorName: 'Dr. Michael Brown',
+    authorRole: 'faculty',
+    authorAvatar: 'https://i.pravatar.cc/150?img=3',
+    replies: 25,
+    upvotes: 45,
+    downvotes: 0,
+    likes: 45,
+    views: 156,
+    createdAt: '2024-11-15',
+    updatedAt: '2024-11-22',
+    comments: [
+      {
+        id: 'comment5',
+        content: 'Thanks for the warm welcome! Any tips for first-year CS students?',
+        authorId: 'student4',
+        authorName: 'Emma Davis',
+        authorRole: 'student',
+        authorAvatar: 'https://i.pravatar.cc/150?img=6',
+        upvotes: 8,
+        downvotes: 0,
+        likes: 8,
+        createdAt: '2024-11-16'
+      }
+    ]
+  },
+  {
+    id: 'disc5',
+    title: 'Electrical Workshop Announcement - 24EEE',
+    content: 'There will be a mandatory electrical workshop next week for all 24EEE students. Bring your safety equipment.',
+    category: 'events',
+    branch: '24EEE',
+    authorId: 'faculty2',
+    authorName: 'Prof. Emily Davis',
+    authorRole: 'faculty',
+    authorAvatar: 'https://i.pravatar.cc/150?img=4',
+    replies: 3,
+    upvotes: 18,
+    downvotes: 1,
+    likes: 17,
+    views: 42,
+    createdAt: '2024-11-22',
+    updatedAt: '2024-11-22',
+    comments: []
+  },
+  {
+    id: 'disc6',
+    title: 'Python vs JavaScript for beginners',
+    content: 'Which programming language would you recommend for someone starting their coding journey?',
+    category: 'academic',
+    branch: '24CSE',
+    authorId: 'student5',
+    authorName: 'David Wilson',
+    authorRole: 'student',
+    authorAvatar: 'https://i.pravatar.cc/150?img=7',
+    replies: 15,
+    upvotes: 28,
+    downvotes: 4,
+    likes: 24,
+    views: 78,
+    createdAt: '2024-11-21',
+    updatedAt: '2024-11-22',
+    comments: [
+      {
+        id: 'comment6',
+        content: 'Python is great for beginners due to its simple syntax!',
+        authorId: 'student1',
+        authorName: 'Alex Johnson',
+        authorRole: 'student',
+        authorAvatar: 'https://i.pravatar.cc/150?img=1',
+        upvotes: 6,
+        downvotes: 1,
+        likes: 5,
+        createdAt: '2024-11-21'
+      }
+    ]
   }
 ];
 

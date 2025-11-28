@@ -48,11 +48,18 @@ export const Signup = () => {
         role: formData.role,
         course: formData.course || undefined,
         department: formData.department || undefined,
-        year: formData.year
+        year: formData.year || undefined
       });
       navigate('/dashboard');
-    } catch {
-      setFormError(error || 'Signup failed');
+    } catch (err: any) {
+      console.error('Signup error:', err);
+      if (err.message?.includes('email-already-in-use')) {
+        setFormError('This email is already registered. Please sign in instead.');
+      } else if (err.message?.includes('weak-password')) {
+        setFormError('Password should be at least 6 characters.');
+      } else {
+        setFormError(err.message || 'Failed to create account. Please try again.');
+      }
     }
   };
 
@@ -155,13 +162,7 @@ export const Signup = () => {
                 />
 
                 <div className="grid grid-cols-2 gap-4">
-                  <Input
-                    label="Department"
-                    placeholder="Engineering"
-                    value={formData.department}
-                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                    disabled={isLoading}
-                  />
+
 
                   <Input
                     label="Year of Study"

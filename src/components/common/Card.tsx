@@ -1,12 +1,12 @@
 import clsx from 'clsx';
 
-interface CardProps {
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   className?: string;
   hover?: boolean;
 }
 
-export const Card = ({ children, className, hover = false }: CardProps) => {
+export const Card = ({ children, className, hover = false, ...props }: CardProps) => {
   return (
     <div
       className={clsx(
@@ -14,6 +14,7 @@ export const Card = ({ children, className, hover = false }: CardProps) => {
         hover && 'hover:shadow-lg transition-shadow duration-200 cursor-pointer',
         className
       )}
+      {...props}
     >
       {children}
     </div>

@@ -21,3 +21,14 @@ dist-ssr
 *.sln
 *.sw?
 .env
+# Python
+backend/venv/
+__pycache__/
+
+# Node
+backend/node_modules/
+frontend/node_modules/
+
+# OS
+*.log
+.DS_Store

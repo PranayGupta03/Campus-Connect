@@ -28,18 +28,26 @@ export const Login = () => {
     }
   };
 
+  // UPDATED: Remove the mock data parameter
   const handleGoogleLogin = async () => {
+    setFormError('');
     try {
-      await googleLogin({ name: 'John Doe', email: 'john@campus.edu' });
+      await googleLogin(); // No parameter - this will trigger the real Google popup
       navigate('/dashboard');
-    } catch {
-      setFormError('Google login failed');
+    } catch (err) {
+      setFormError(error || 'Google login failed');
     }
   };
 
-  const demoLogin = (email: string) => {
-    setFormData({ email, password: 'demo' });
-    login({ email, password: 'demo' }).then(() => navigate('/dashboard'));
+  // OPTIONAL: Remove or comment out demo login if using real Firebase
+  const demoLogin = async (email: string) => {
+    setFormData({ email, password: 'demo123' });
+    try {
+      await login({ email, password: 'demo123' });
+      navigate('/dashboard');
+    } catch {
+      setFormError('Demo login requires Firebase setup with these demo accounts');
+    }
   };
 
   return (
@@ -115,24 +123,6 @@ export const Login = () => {
             <Chrome size={18} />
             Sign in with Google
           </Button>
-
-          <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-            <p className="text-sm text-slate-700 dark:text-slate-300 font-medium mb-3">Demo Accounts:</p>
-            <button
-              type="button"
-              onClick={() => demoLogin('alex@campus.edu')}
-              className="block w-full text-left text-sm text-blue-600 dark:text-blue-400 hover:underline mb-2"
-            >
-              Student: alex@campus.edu
-            </button>
-            <button
-              type="button"
-              onClick={() => demoLogin('mbrown@campus.edu')}
-              className="block w-full text-left text-sm text-blue-600 dark:text-blue-400 hover:underline"
-            >
-              Faculty: mbrown@campus.edu
-            </button>
-          </div>
 
           <p className="text-center text-slate-600 dark:text-slate-400 mt-6 text-sm">
             Don't have an account?{' '}

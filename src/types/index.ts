@@ -22,7 +22,7 @@ export interface Event {
   startTime: string;
   endTime: string;
   location: string;
-  category: 'academic' | 'social' | 'workshop' | 'competition' | 'other';
+  category: 'academic' | 'social' | 'workshop' | 'competition' | 'other' | 'holiday' | 'announcement';
   capacity: number;
   registrations: number;
   organizerId: string;
@@ -70,12 +70,15 @@ export interface Discussion {
   title: string;
   content: string;
   category: 'general' | 'academic' | 'events' | 'resources';
+  branch?: string; // optional branch
   authorId: string;
   authorName: string;
   authorRole: UserRole;
   authorAvatar?: string;
   replies: number;
-  likes: number;
+  likes: number;   // kept for backward compatibility
+  upvotes: number; // new
+  downvotes: number; // new
   views: number;
   createdAt: string;
   updatedAt: string;
@@ -89,7 +92,9 @@ export interface Comment {
   authorName: string;
   authorRole: UserRole;
   authorAvatar?: string;
-  likes: number;
+  likes: number;    // kept for backward compatibility
+  upvotes: number;  // new
+  downvotes: number; // new
   createdAt: string;
   replies?: Comment[];
 }
@@ -125,6 +130,7 @@ export interface Announcement {
   authorId: string;
   authorName: string;
   priority: 'low' | 'medium' | 'high';
+  date?: string; // ISO date string for event announcements (kept from first file)
   createdAt: string;
 }
 

@@ -3,7 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Avatar } from '../common';
 import {
-  Menu, X, LogOut, Settings, Sun, Moon, Bell, BookOpen,
+  Menu, X, LogOut, Settings, Sun, BookOpen,
   MessageCircle, Users, Calendar, BookMarked
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -11,7 +11,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 
 export const Navbar = () => {
   const { user, logout } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -19,19 +18,19 @@ export const Navbar = () => {
 
   const menuItems = user?.role === 'faculty'
     ? [
-        { icon: Calendar, label: 'Classes', href: '/dashboard' },
-        { icon: MessageCircle, label: 'Discussions', href: '/discussions' },
-        { icon: Users, label: 'Connections', href: '/connections' },
-        { icon: BookMarked, label: 'Approvals', href: '/bookings' },
-        { icon: Calendar, label: 'Calendar', href: '/calendar' }
-      ]
+      { icon: Calendar, label: 'Classes', href: '/dashboard' },
+      { icon: MessageCircle, label: 'Discussions', href: '/discussions' },
+      { icon: Users, label: 'Connections', href: '/connections' },
+      { icon: BookMarked, label: 'Approvals', href: '/bookings' },
+      { icon: Calendar, label: 'Calendar', href: '/calendar' }
+    ]
     : [
-        { icon: Calendar, label: 'Classes', href: '/dashboard' },
-        { icon: MessageCircle, label: 'Discussions', href: '/discussions' },
-        { icon: Users, label: 'Connections', href: '/connections' },
-        { icon: BookMarked, label: 'Bookings', href: '/bookings' },
-        { icon: Calendar, label: 'Calendar', href: '/calendar' }
-      ];
+      { icon: Calendar, label: 'Classes', href: '/dashboard' },
+      { icon: MessageCircle, label: 'Discussions', href: '/discussions' },
+      { icon: Users, label: 'Connections', href: '/connections' },
+      { icon: BookMarked, label: 'Bookings', href: '/bookings' },
+      { icon: Calendar, label: 'Calendar', href: '/calendar' }
+    ];
 
   return (
     <>
@@ -53,11 +52,10 @@ export const Navbar = () => {
                   <Link
                     key={item.href}
                     to={item.href}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
-                      isActive
-                        ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
-                    }`}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${isActive
+                      ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
+                      }`}
                   >
                     <Icon size={20} />
                     <span className="text-sm font-medium">{item.label}</span>
@@ -67,21 +65,9 @@ export const Navbar = () => {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-4">
-              <button
-                onClick={toggleTheme}
-                className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
-                aria-label="Toggle theme"
-              >
-                {isDark ? <Sun size={20} /> : <Moon size={20} />}
-              </button>
 
-              <button
-                className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors relative"
-                aria-label="Notifications"
-              >
-                <Bell size={20} />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-              </button>
+
+
 
               <div className="relative">
                 <button
@@ -165,11 +151,10 @@ export const Navbar = () => {
                     key={item.href}
                     to={item.href}
                     onClick={() => setIsMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-all duration-200 ${
-                      isActive
-                        ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
-                    }`}
+                    className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-all duration-200 ${isActive
+                      ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
+                      }`}
                   >
                     <Icon size={20} />
                     <span className="font-medium">{item.label}</span>

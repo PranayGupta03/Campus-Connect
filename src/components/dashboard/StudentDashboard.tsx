@@ -1,25 +1,63 @@
 import { Card, Badge, Avatar } from '../common';
 import { mockDataService } from '../../services/mockData';
 import { useAuth } from '../../contexts/AuthContext';
-import { Calendar, MessageSquare, Users, Zap, Bell, Clock } from 'lucide-react';
+import { Calendar, Users, Zap, Bell, Clock, Megaphone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
+
+import { announcementService } from '../../services/announcementService';
+import { Announcement, Event } from '../../types';
+import { useState, useEffect } from 'react';
 
 export const StudentDashboard = () => {
   const { user } = useAuth();
   const connections = mockDataService.getConnections(user?.id || '');
-  const discussions = mockDataService.getDiscussions().slice(0, 3);
-  const events = mockDataService.getEvents().slice(0, 4);
   const bookings = mockDataService.getBookingsByUser(user?.id || '');
   const notifications = mockDataService.getNotifications(user?.id || '').slice(0, 3);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      const allAnnouncements = await announcementService.getAnnouncements();
+      setAnnouncements(allAnnouncements.slice(0, 3)); // Show top 3 announcements
+
+      // Merge mock events with announcement events
+      const mockEvents = mockDataService.getEvents();
+      const announcementEvents = allAnnouncements
+        .filter(a => a.date)
+        .map(a => ({
+          id: a.id,
+          title: a.title,
+          description: a.content,
+          date: a.date!,
+          startTime: 'All Day',
+          endTime: '',
+          location: 'Announcement',
+          category: 'other' as const,
+          capacity: 0,
+          registrations: 0,
+          organizerId: a.authorId,
+          organizerName: a.authorName,
+          createdAt: a.createdAt
+        }));
+
+      const combinedEvents = [...mockEvents, ...announcementEvents]
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+        .slice(0, 4);
+
+      setUpcomingEvents(combinedEvents);
+    };
+    loadData();
+  }, []);
 
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[
           { icon: Users, label: 'Connections', value: connections.length },
-          { icon: MessageSquare, label: 'Discussions', value: discussions.length },
-          { icon: Calendar, label: 'Upcoming Events', value: events.length },
+          { icon: Megaphone, label: 'Announcements', value: announcements.length },
+          { icon: Calendar, label: 'Upcoming Events', value: upcomingEvents.length },
           { icon: Clock, label: 'Active Bookings', value: bookings.filter(b => b.status === 'approved').length }
         ].map((item, index) => {
           const Icon = item.icon;
@@ -52,8 +90,8 @@ export const StudentDashboard = () => {
               </Link>
             </div>
             <div className="space-y-3">
-              {events.length > 0 ? (
-                events.map((event) => (
+              {upcomingEvents.length > 0 ? (
+                upcomingEvents.map((event) => (
                   <div
                     key={event.id}
                     className="p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
@@ -81,37 +119,39 @@ export const StudentDashboard = () => {
           <Card>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <MessageSquare className="w-5 h-5" />
-                Latest Discussions
+                <Megaphone className="w-5 h-5" />
+                Recent Announcements
               </h2>
-              <Link to="/discussions" className="text-blue-600 hover:text-blue-700 text-sm font-medium">
-                View All
-              </Link>
             </div>
             <div className="space-y-3">
-              {discussions.length > 0 ? (
-                discussions.map((discussion) => (
+              {announcements.length > 0 ? (
+                announcements.map((ann) => (
                   <div
-                    key={discussion.id}
+                    key={ann.id}
                     className="p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                   >
                     <div className="flex items-start justify-between mb-2">
-                      <h3 className="font-semibold text-slate-900 dark:text-white">{discussion.title}</h3>
-                      <Badge variant="info" size="sm">
-                        {discussion.category}
+                      <h3 className="font-semibold text-slate-900 dark:text-white">{ann.title}</h3>
+                      <Badge
+                        variant={
+                          ann.priority === 'high'
+                            ? 'danger'
+                            : ann.priority === 'medium'
+                              ? 'warning'
+                              : 'info'
+                        }
+                        size="sm"
+                      >
+                        {ann.priority}
                       </Badge>
                     </div>
-                    <div className="flex items-center gap-4 text-sm text-slate-600 dark:text-slate-400">
-                      <span className="flex items-center gap-1">
-                        <MessageSquare size={14} />
-                        {discussion.replies} replies
-                      </span>
-                      <span>👍 {discussion.likes} likes</span>
-                    </div>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-2">
+                      {ann.content}
+                    </p>
                   </div>
                 ))
               ) : (
-                <p className="text-slate-600 dark:text-slate-400">No discussions</p>
+                <p className="text-slate-600 dark:text-slate-400">No announcements</p>
               )}
             </div>
           </Card>
@@ -128,11 +168,10 @@ export const StudentDashboard = () => {
                 notifications.map((notif) => (
                   <div
                     key={notif.id}
-                    className={`p-3 rounded-lg text-sm ${
-                      notif.read
-                        ? 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400'
-                        : 'bg-blue-50 dark:bg-blue-900/20 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800'
-                    }`}
+                    className={`p-3 rounded-lg text-sm ${notif.read
+                      ? 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400'
+                      : 'bg-blue-50 dark:bg-blue-900/20 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800'
+                      }`}
                   >
                     <p className="font-medium">{notif.title}</p>
                     <p className="text-xs opacity-75 mt-1">{notif.message}</p>

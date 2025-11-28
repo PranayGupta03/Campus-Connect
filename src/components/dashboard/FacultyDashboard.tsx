@@ -4,11 +4,44 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Calendar, MessageSquare, CheckCircle, Bell, Megaphone, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
+import { useState, useEffect } from 'react';
+import { AnnouncementModal } from './AnnouncementModal';
+import { announcementService } from '../../services/announcementService';
+import { emailService } from '../../services/emailService';
+import { Announcement } from '../../types';
 
 export const FacultyDashboard = () => {
   const { user } = useAuth();
   const classes = mockDataService.getClasses();
-  const announcements = mockDataService.getAnnouncements();
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    loadAnnouncements();
+  }, []);
+
+  const loadAnnouncements = async () => {
+    const data = await announcementService.getAnnouncements();
+    setAnnouncements(data);
+  };
+
+  const handleCreateAnnouncement = async (data: Omit<Announcement, 'id' | 'createdAt'>) => {
+    // 1. Save to DB
+    const newAnnouncement = await announcementService.createAnnouncement(data);
+
+    // 2. Refresh list
+    setAnnouncements(prev => [newAnnouncement, ...prev]);
+
+    // 3. Send emails
+    const students = mockDataService.getAllUsers().filter(u => u.role === 'student');
+    await emailService.sendAnnouncementEmail(students, {
+      title: data.title,
+      content: data.content,
+      date: data.date,
+      authorName: user?.name || 'Faculty'
+    });
+  };
+
   const discussions = mockDataService.getDiscussions().slice(0, 3);
   const bookings = mockDataService.getBookings().filter(b => b.status === 'pending');
   const notifications = mockDataService.getNotifications(user?.id || '').slice(0, 3);
@@ -86,9 +119,12 @@ export const FacultyDashboard = () => {
                 <Megaphone className="w-5 h-5" />
                 Recent Announcements
               </h2>
-              <Link to="/dashboard" className="text-blue-600 hover:text-blue-700 text-sm font-medium">
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+              >
                 New Announcement
-              </Link>
+              </button>
             </div>
             <div className="space-y-3">
               {announcements.length > 0 ? (
@@ -104,8 +140,8 @@ export const FacultyDashboard = () => {
                           ann.priority === 'high'
                             ? 'danger'
                             : ann.priority === 'medium'
-                            ? 'warning'
-                            : 'info'
+                              ? 'warning'
+                              : 'info'
                         }
                         size="sm"
                       >
@@ -215,11 +251,10 @@ export const FacultyDashboard = () => {
                 notifications.map((notif) => (
                   <div
                     key={notif.id}
-                    className={`p-3 rounded-lg text-sm ${
-                      notif.read
+                    className={`p-3 rounded-lg text-sm ${notif.read
                         ? 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400'
                         : 'bg-blue-50 dark:bg-blue-900/20 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800'
-                    }`}
+                      }`}
                   >
                     <p className="font-medium">{notif.title}</p>
                     <p className="text-xs opacity-75 mt-1">{notif.message}</p>
@@ -257,6 +292,14 @@ export const FacultyDashboard = () => {
           </Card>
         </div>
       </div>
-    </div>
+
+      <AnnouncementModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleCreateAnnouncement}
+        authorId={user?.id || ''}
+        authorName={user?.name || 'Faculty'}
+      />
+    </div >
   );
 };

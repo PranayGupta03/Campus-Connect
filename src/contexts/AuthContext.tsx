@@ -8,7 +8,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   signup: (data: SignupData) => Promise<void>;
-  googleLogin: (googleUser: { name: string; email: string }) => Promise<void>;
+  googleLogin: () => Promise<void>;
   logout: () => void;
   error: string | null;
   clearError: () => void;
@@ -59,11 +59,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const googleLogin = async (googleUser: { name: string; email: string }) => {
+  const googleLogin = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const { user: newUser } = await authService.googleLogin(googleUser);
+      const { user: newUser } = await authService.googleLogin();
       setUser(newUser);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Google login failed';
