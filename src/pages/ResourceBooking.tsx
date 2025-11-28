@@ -1,20 +1,103 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, Badge, Button, Input } from '../components/common';
-import { mockDataService } from '../services/mockData';
+import { resourceService } from '../services/resourceService';
 import { useAuth } from '../contexts/AuthContext';
-import { Calendar, MapPin, Users, Clock, CheckCircle, AlertCircle, Trash2 } from 'lucide-react';
+import { Calendar, MapPin, Users, Clock, CheckCircle, AlertCircle, Trash2, Video } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { motion } from 'framer-motion';
+import { Resource, Booking } from '../types';
 
 export const ResourceBooking = () => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'book' | 'my-bookings' | 'approvals'>('my-bookings');
   const [resourceType, setResourceType] = useState('study_room');
 
-  const resources = mockDataService.getResources();
-  const bookings = mockDataService.getBookingsByUser(user?.id || '');
-  const allBookings = mockDataService.getBookings();
-  const pendingBookings = allBookings.filter(b => b.status === 'pending');
+  const [resources, setResources] = useState<Resource[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [pendingBookings, setPendingBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+
+  // Form State
+  const [selectedDate, setSelectedDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [purpose, setPurpose] = useState('');
+  const [selectedResource, setSelectedResource] = useState<string>('');
+
+  useEffect(() => {
+    fetchData();
+    // Initialize demo resources if needed
+    resourceService.initializeResources();
+  }, [user]);
+
+  const fetchData = async () => {
+    if (!user) return;
+    try {
+      setLoading(true);
+      const [fetchedResources, fetchedBookings] = await Promise.all([
+        resourceService.getAllResources(),
+        resourceService.getBookingsByUser(user.id)
+      ]);
+      setResources(fetchedResources);
+      setBookings(fetchedBookings);
+
+      if (user.role === 'faculty') {
+        const pending = await resourceService.getPendingBookings();
+        setPendingBookings(pending);
+      }
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCreateBooking = async () => {
+    if (!user || !selectedResource || !selectedDate || !startTime || !endTime) return;
+
+    try {
+      setActionLoading('create');
+      const resource = resources.find(r => r.id === selectedResource);
+
+      await resourceService.createBooking({
+        userId: user.id,
+        userName: user.name,
+        resourceType: resourceType as any,
+        resourceName: resource?.name || 'Unknown Resource',
+        date: selectedDate,
+        startTime,
+        endTime,
+        purpose
+      });
+
+      // Reset form and refresh
+      setSelectedDate('');
+      setStartTime('');
+      setEndTime('');
+      setPurpose('');
+      setSelectedResource('');
+      await fetchData();
+      setActiveTab('my-bookings');
+    } catch (error) {
+      console.error('Error creating booking:', error);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleUpdateStatus = async (bookingId: string, status: 'approved' | 'rejected') => {
+    if (!user) return;
+    try {
+      setActionLoading(bookingId);
+      await resourceService.updateBookingStatus(bookingId, status, user.name);
+      await fetchData();
+    } catch (error) {
+      console.error('Error updating status:', error);
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   const statusColors = {
     approved: 'success',
@@ -23,6 +106,13 @@ export const ResourceBooking = () => {
     completed: 'default',
     cancelled: 'danger'
   } as const;
+
+  const filteredResources = resources.filter(r => {
+    if (resourceType === 'schedule_meet') {
+      return r.type === 'study_room' && r.description?.includes('faculty'); // Filter for faculty meeting resources
+    }
+    return r.type === resourceType;
+  });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 pt-20 pb-8">
@@ -37,13 +127,12 @@ export const ResourceBooking = () => {
             .filter(Boolean)
             .map(tab => (
               <button
-                key={tab}
+                key={tab as string}
                 onClick={() => setActiveTab(tab as any)}
-                className={`px-4 py-3 font-medium border-b-2 transition-colors -mb-px ${
-                  activeTab === tab
+                className={`px-4 py-3 font-medium border-b-2 transition-colors -mb-px ${activeTab === tab
                     ? 'border-blue-600 text-blue-600 dark:text-blue-400'
                     : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300'
-                }`}
+                  }`}
               >
                 {tab === 'my-bookings' && 'My Bookings'}
                 {tab === 'book' && 'Book Resource'}
@@ -76,7 +165,7 @@ export const ResourceBooking = () => {
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 text-sm">
                           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                             <Calendar size={16} />
-                            {format(parseISO(booking.date), 'MMM dd, yyyy')}
+                            {booking.date ? format(parseISO(booking.date), 'MMM dd, yyyy') : 'N/A'}
                           </div>
                           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                             <Clock size={16} />
@@ -84,7 +173,7 @@ export const ResourceBooking = () => {
                           </div>
                           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                             <Users size={16} />
-                            {booking.resourceType}
+                            {booking.resourceType === 'study_room' && booking.resourceName.includes('Faculty') ? 'Meeting' : booking.resourceType}
                           </div>
                           <div className="text-slate-600 dark:text-slate-400">
                             {booking.purpose}
@@ -96,12 +185,6 @@ export const ResourceBooking = () => {
                           </p>
                         )}
                       </div>
-                      {booking.status === 'approved' && (
-                        <Button variant="danger" size="sm" className="ml-4">
-                          <Trash2 size={16} />
-                          Cancel
-                        </Button>
-                      )}
                     </div>
                   </Card>
                 </motion.div>
@@ -134,29 +217,75 @@ export const ResourceBooking = () => {
                     </label>
                     <select
                       value={resourceType}
-                      onChange={(e) => setResourceType(e.target.value)}
+                      onChange={(e) => {
+                        setResourceType(e.target.value);
+                        setSelectedResource('');
+                      }}
                       className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                     >
                       <option value="library">Library Seat</option>
                       <option value="study_room">Study Room</option>
                       <option value="lab">Lab Slot</option>
                       <option value="equipment">Equipment</option>
+                      <option value="schedule_meet">Schedule Meet (Faculty)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                      Select Resource
+                    </label>
+                    <select
+                      value={selectedResource}
+                      onChange={(e) => setSelectedResource(e.target.value)}
+                      className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                    >
+                      <option value="">-- Select --</option>
+                      {filteredResources.map(r => (
+                        <option key={r.id} value={r.id}>{r.name} ({r.location})</option>
+                      ))}
                     </select>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
-                    <Input type="date" label="Date" />
-                    <Input type="time" label="Start Time" />
+                    <Input
+                      type="date"
+                      label="Date"
+                      value={selectedDate}
+                      onChange={(e) => setSelectedDate(e.target.value)}
+                    />
+                    <Input
+                      type="time"
+                      label="Start Time"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                    />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
-                    <Input type="time" label="End Time" />
+                    <Input
+                      type="time"
+                      label="End Time"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                    />
                     <Input type="number" label="Duration (hours)" placeholder="2" />
                   </div>
 
-                  <Input label="Purpose" placeholder="e.g., Group study, Assignment work" />
+                  <Input
+                    label="Purpose"
+                    placeholder="e.g., Group study, Assignment work"
+                    value={purpose}
+                    onChange={(e) => setPurpose(e.target.value)}
+                  />
 
-                  <Button fullWidth>Reserve Resource</Button>
+                  <Button
+                    fullWidth
+                    onClick={handleCreateBooking}
+                    disabled={!selectedResource || !selectedDate || !startTime || !endTime || actionLoading === 'create'}
+                  >
+                    {actionLoading === 'create' ? 'Reserving...' : 'Reserve Resource'}
+                  </Button>
                 </div>
               </Card>
             </div>
@@ -167,9 +296,8 @@ export const ResourceBooking = () => {
                   Available Resources
                 </h3>
                 <div className="space-y-3">
-                  {resources
-                    .filter(r => r.type === resourceType)
-                    .map(resource => (
+                  {filteredResources.length > 0 ? (
+                    filteredResources.map(resource => (
                       <div
                         key={resource.id}
                         className="p-3 bg-slate-50 dark:bg-slate-700/50 rounded-lg"
@@ -191,7 +319,10 @@ export const ResourceBooking = () => {
                           </p>
                         </div>
                       </div>
-                    ))}
+                    ))
+                  ) : (
+                    <p className="text-slate-500 dark:text-slate-400 text-sm">No resources available for this category.</p>
+                  )}
                 </div>
               </Card>
             </div>
@@ -220,7 +351,7 @@ export const ResourceBooking = () => {
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 text-sm">
                           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                             <Calendar size={16} />
-                            {format(parseISO(booking.date), 'MMM dd, yyyy')}
+                            {booking.date ? format(parseISO(booking.date), 'MMM dd, yyyy') : 'N/A'}
                           </div>
                           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                             <Clock size={16} />
@@ -232,11 +363,21 @@ export const ResourceBooking = () => {
                         </div>
                       </div>
                       <div className="flex gap-2 ml-4">
-                        <Button size="sm" className="bg-green-600 hover:bg-green-700">
+                        <Button
+                          size="sm"
+                          className="bg-green-600 hover:bg-green-700"
+                          onClick={() => handleUpdateStatus(booking.id, 'approved')}
+                          disabled={actionLoading === booking.id}
+                        >
                           <CheckCircle size={16} />
                           Approve
                         </Button>
-                        <Button size="sm" variant="danger">
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => handleUpdateStatus(booking.id, 'rejected')}
+                          disabled={actionLoading === booking.id}
+                        >
                           <AlertCircle size={16} />
                           Reject
                         </Button>
