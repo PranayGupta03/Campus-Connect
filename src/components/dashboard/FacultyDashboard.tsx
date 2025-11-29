@@ -1,26 +1,29 @@
 import { Card, Badge } from '../common';
 import { mockDataService } from '../../services/mockData';
 import { resourceService } from '../../services/resourceService';
+import { lostAndFoundService } from '../../services/lostAndFoundService';
 import { useAuth } from '../../contexts/AuthContext';
-import { Calendar, MessageSquare, CheckCircle, Bell, Megaphone, Clock } from 'lucide-react';
+import { Calendar, MessageSquare, CheckCircle, Bell, Megaphone, Clock, Package } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { useState, useEffect } from 'react';
 import { AnnouncementModal } from './AnnouncementModal';
 import { announcementService } from '../../services/announcementService';
 import { emailService } from '../../services/emailService';
-import { Announcement, Booking } from '../../types';
+import { Announcement, Booking, LostAndFoundItem } from '../../types';
 
 export const FacultyDashboard = () => {
   const { user } = useAuth();
   const classes = mockDataService.getClasses();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [pendingLostFound, setPendingLostFound] = useState<LostAndFoundItem[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
     loadAnnouncements();
     loadPendingBookings();
+    loadPendingLostFound();
   }, []);
 
   const loadAnnouncements = async () => {
@@ -35,6 +38,16 @@ export const FacultyDashboard = () => {
     } catch (error) {
       console.error('Error loading pending bookings:', error);
       setBookings([]);
+    }
+  };
+
+  const loadPendingLostFound = async () => {
+    try {
+      const pending = await lostAndFoundService.getItemsByStatus('pending');
+      setPendingLostFound(pending);
+    } catch (error) {
+      console.error('Error loading pending lost & found:', error);
+      setPendingLostFound([]);
     }
   };
 
@@ -70,6 +83,24 @@ export const FacultyDashboard = () => {
       await loadPendingBookings(); // Refresh the list
     } catch (error) {
       console.error('Error rejecting booking:', error);
+    }
+  };
+
+  const handleVerifyLostFound = async (itemId: string) => {
+    try {
+      await lostAndFoundService.verifyItem(itemId, user?.id || '', user?.name || 'Faculty');
+      await loadPendingLostFound(); // Refresh the list
+    } catch (error) {
+      console.error('Error verifying item:', error);
+    }
+  };
+
+  const handleRejectLostFound = async (itemId: string) => {
+    try {
+      await lostAndFoundService.rejectItem(itemId);
+      await loadPendingLostFound(); // Refresh the list
+    } catch (error) {
+      console.error('Error rejecting item:', error);
     }
   };
 
@@ -273,6 +304,56 @@ export const FacultyDashboard = () => {
                 ))
               ) : (
                 <p className="text-slate-600 dark:text-slate-400 text-sm">No pending approvals</p>
+              )}
+            </div>
+          </Card>
+
+          <Card>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+              <Package className="w-5 h-5" />
+              Lost & Found Approvals
+            </h2>
+            <div className="space-y-3">
+              {pendingLostFound.length > 0 ? (
+                pendingLostFound.slice(0, 5).map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg"
+                  >
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex-1">
+                        <p className="font-medium text-slate-900 dark:text-white text-sm">
+                          {item.title}
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                          {item.category === 'lost' ? '🔍 Lost' : '✅ Found'} • {item.itemType}
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">
+                          📍 {item.location}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-500 mt-1">
+                          Reported by {item.reportedByName}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 mt-2">
+                      <button
+                        onClick={() => handleVerifyLostFound(item.id)}
+                        className="flex-1 px-2 py-1 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
+                      >
+                        ✓ Verify
+                      </button>
+                      <button
+                        onClick={() => handleRejectLostFound(item.id)}
+                        className="flex-1 px-2 py-1 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded transition-colors"
+                      >
+                        ✗ Reject
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-slate-600 dark:text-slate-400 text-sm">No pending items</p>
               )}
             </div>
           </Card>

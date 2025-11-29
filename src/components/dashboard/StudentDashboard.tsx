@@ -1,20 +1,21 @@
 import { Card, Badge, Avatar } from '../common';
 import { mockDataService } from '../../services/mockData';
 import { userService } from '../../services/userService';
+import { resourceService } from '../../services/resourceService';
 import { useAuth } from '../../contexts/AuthContext';
 import { Calendar, Users, Zap, Bell, Clock, Megaphone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 
 import { announcementService } from '../../services/announcementService';
-import { Announcement, Event, Connection } from '../../types';
+import { Announcement, Event, Connection, Booking } from '../../types';
 import { useState, useEffect } from 'react';
 import { LostAndFoundPanel } from './LostAndFoundPanel';
 
 export const StudentDashboard = () => {
   const { user } = useAuth();
   const [connections, setConnections] = useState<Connection[]>([]);
-  const bookings = mockDataService.getBookingsByUser(user?.id || '');
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const notifications = mockDataService.getNotifications(user?.id || '').slice(0, 3);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
@@ -73,6 +74,17 @@ export const StudentDashboard = () => {
         } catch (error) {
           console.error('Error fetching connections:', error);
           setConnections([]);
+        }
+      }
+
+      // Fetch real bookings from resourceService
+      if (user?.id) {
+        try {
+          const userBookings = await resourceService.getBookingsByUser(user.id);
+          setBookings(userBookings);
+        } catch (error) {
+          console.error('Error fetching bookings:', error);
+          setBookings([]);
         }
       }
     };

@@ -29,60 +29,90 @@ export const LostAndFoundPanel = ({ userRole, userId, userName }: LostAndFoundPa
         loadItems();
     }, [activeTab, userRole]);
 
-    const loadItems = () => {
-        let loadedItems: LostAndFoundItem[];
+    const loadItems = async () => {
+        try {
+            let loadedItems: LostAndFoundItem[];
 
-        if (userRole === 'faculty' || userRole === 'admin') {
-            loadedItems = activeTab === 'all'
-                ? lostAndFoundService.getItems()
-                : lostAndFoundService.getItemsByCategory(activeTab);
-        } else {
-            loadedItems = lostAndFoundService.getVerifiedItems();
-            if (activeTab !== 'all') {
-                loadedItems = loadedItems.filter(item => item.category === activeTab);
+            if (userRole === 'faculty' || userRole === 'admin') {
+                loadedItems = activeTab === 'all'
+                    ? await lostAndFoundService.getItems()
+                    : await lostAndFoundService.getItemsByCategory(activeTab);
+            } else {
+                loadedItems = await lostAndFoundService.getVerifiedItems();
+                if (activeTab !== 'all') {
+                    loadedItems = loadedItems.filter(item => item.category === activeTab);
+                }
             }
-        }
 
-        setItems(loadedItems);
+            setItems(loadedItems);
+        } catch (error) {
+            console.error('Error loading items:', error);
+            setItems([]);
+        }
     };
 
-    const handleSubmitReport = () => {
+    const handleSubmitReport = async () => {
         if (!newItem.title.trim() || !newItem.location.trim()) return;
 
-        lostAndFoundService.createItem({
-            ...newItem,
-            reportedById: userId,
-            reportedByName: userName,
-            reportedByRole: userRole
-        });
+        try {
+            await lostAndFoundService.createItem({
+                ...newItem,
+                reportedById: userId,
+                reportedByName: userName,
+                reportedByRole: userRole
+            });
 
-        setNewItem({
-            title: '',
-            description: '',
-            category: 'lost',
-            itemType: '',
-            location: '',
-            imageUrl: ''
-        });
-        setShowReportModal(false);
-        loadItems();
+            setNewItem({
+                title: '',
+                description: '',
+                category: 'lost',
+                itemType: '',
+                location: '',
+                imageUrl: ''
+            });
+            setShowReportModal(false);
+            await loadItems();
+        } catch (error) {
+            console.error('Error submitting report:', error);
+            alert('Failed to submit report. Please try again.');
+        }
     };
 
-    const handleVerify = (itemId: string) => {
-        lostAndFoundService.verifyItem(itemId, userId, userName);
-        loadItems();
+    const handleVerify = async (itemId: string) => {
+        try {
+            await lostAndFoundService.verifyItem(itemId, userId, userName);
+            await loadItems();
+        } catch (error) {
+            console.error('Error verifying item:', error);
+            alert('Failed to verify item. Please try again.');
+        }
     };
 
-    const handleReject = (itemId: string) => {
-        lostAndFoundService.rejectItem(itemId);
-        loadItems();
+    const handleReject = async (itemId: string) => {
+        try {
+            await lostAndFoundService.rejectItem(itemId);
+            await loadItems();
+        } catch (error) {
+            console.error('Error rejecting item:', error);
+            alert('Failed to reject item. Please try again.');
+        }
+    };
+
+    const handleMarkSolved = async (itemId: string) => {
+        try {
+            await lostAndFoundService.claimItem(itemId, userId);
+            await loadItems();
+        } catch (error) {
+            console.error('Error marking item as solved:', error);
+            alert('Failed to mark item as solved. Please try again.');
+        }
     };
 
     const getStatusBadge = (status: LostAndFoundItem['status']) => {
         const variants = {
             pending: { variant: 'warning' as const, text: 'Pending Verification' },
             verified: { variant: 'success' as const, text: 'Verified' },
-            claimed: { variant: 'info' as const, text: 'Claimed' },
+            claimed: { variant: 'info' as const, text: 'Solved' },
             rejected: { variant: 'danger' as const, text: 'Rejected' }
         };
         const config = variants[status];
@@ -113,8 +143,8 @@ export const LostAndFoundPanel = ({ userRole, userId, userName }: LostAndFoundPa
                         key={tab}
                         onClick={() => setActiveTab(tab)}
                         className={`px-4 py-2 font-medium transition-colors border-b-2 ${activeTab === tab
-                                ? 'border-blue-600 text-blue-600'
-                                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            ? 'border-blue-600 text-blue-600'
+                            : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                             }`}
                     >
                         {tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -212,6 +242,28 @@ export const LostAndFoundPanel = ({ userRole, userId, userName }: LostAndFoundPa
                                             Verified by {item.verifiedByName}
                                         </div>
                                     )}
+
+                                    {/* Mark as Solved button for item owner */}
+                                    {item.status === 'verified' && item.reportedById === userId && (
+                                        <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => handleMarkSolved(item.id)}
+                                                className="w-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/30"
+                                            >
+                                                <CheckCircle size={14} className="mr-1" />
+                                                Mark as Solved
+                                            </Button>
+                                        </div>
+                                    )}
+
+                                    {item.status === 'claimed' && (
+                                        <div className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                                            <CheckCircle size={12} />
+                                            Marked as solved
+                                        </div>
+                                    )}
                                 </div>
                             </Card>
                         </motion.div>
@@ -259,8 +311,8 @@ export const LostAndFoundPanel = ({ userRole, userId, userName }: LostAndFoundPa
                                             <button
                                                 onClick={() => setNewItem({ ...newItem, category: 'lost' })}
                                                 className={`flex-1 px-4 py-2 rounded-lg font-medium transition-colors ${newItem.category === 'lost'
-                                                        ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400'
-                                                        : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
+                                                    ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400'
+                                                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
                                                     }`}
                                             >
                                                 Lost
@@ -268,8 +320,8 @@ export const LostAndFoundPanel = ({ userRole, userId, userName }: LostAndFoundPa
                                             <button
                                                 onClick={() => setNewItem({ ...newItem, category: 'found' })}
                                                 className={`flex-1 px-4 py-2 rounded-lg font-medium transition-colors ${newItem.category === 'found'
-                                                        ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400'
-                                                        : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
+                                                    ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400'
+                                                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
                                                     }`}
                                             >
                                                 Found
