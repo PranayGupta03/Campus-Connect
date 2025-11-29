@@ -18,14 +18,14 @@ export const Navbar = () => {
 
   const menuItems = user?.role === 'faculty'
     ? [
-      { icon: Calendar, label: 'Classes', href: '/dashboard' },
+      { icon: Calendar, label: 'Dashboard', href: '/dashboard' },
       { icon: MessageCircle, label: 'Discussions', href: '/discussions' },
       { icon: Users, label: 'Connections', href: '/connections' },
       { icon: BookMarked, label: 'Approvals', href: '/bookings' },
       { icon: Calendar, label: 'Calendar', href: '/calendar' }
     ]
     : [
-      { icon: Calendar, label: 'Classes', href: '/dashboard' },
+      { icon: Calendar, label: 'Dashboard', href: '/dashboard' },
       { icon: MessageCircle, label: 'Discussions', href: '/discussions' },
       { icon: Users, label: 'Connections', href: '/connections' },
       { icon: BookMarked, label: 'Bookings', href: '/bookings' },

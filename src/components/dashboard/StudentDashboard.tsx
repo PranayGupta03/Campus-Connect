@@ -1,17 +1,19 @@
 import { Card, Badge, Avatar } from '../common';
 import { mockDataService } from '../../services/mockData';
+import { userService } from '../../services/userService';
 import { useAuth } from '../../contexts/AuthContext';
 import { Calendar, Users, Zap, Bell, Clock, Megaphone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 
 import { announcementService } from '../../services/announcementService';
-import { Announcement, Event } from '../../types';
+import { Announcement, Event, Connection } from '../../types';
 import { useState, useEffect } from 'react';
+import { LostAndFoundPanel } from './LostAndFoundPanel';
 
 export const StudentDashboard = () => {
   const { user } = useAuth();
-  const connections = mockDataService.getConnections(user?.id || '');
+  const [connections, setConnections] = useState<Connection[]>([]);
   const bookings = mockDataService.getBookingsByUser(user?.id || '');
   const notifications = mockDataService.getNotifications(user?.id || '').slice(0, 3);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -22,8 +24,18 @@ export const StudentDashboard = () => {
       const allAnnouncements = await announcementService.getAnnouncements();
       setAnnouncements(allAnnouncements.slice(0, 3)); // Show top 3 announcements
 
-      // Merge mock events with announcement events
+      // Fetch events from all sources
+      const now = new Date();
+      const futureDate = new Date(now.getFullYear(), now.getMonth() + 3, 0); // Next 3 months
+
+      // Google Calendar events (holidays)
+      const { googleCalendarService } = await import('../../services/googleCalendarService');
+      const googleEvents = await googleCalendarService.getEvents(now, futureDate);
+
+      // Mock events
       const mockEvents = mockDataService.getEvents();
+
+      // Announcement events
       const announcementEvents = allAnnouncements
         .filter(a => a.date)
         .map(a => ({
@@ -34,7 +46,7 @@ export const StudentDashboard = () => {
           startTime: 'All Day',
           endTime: '',
           location: 'Announcement',
-          category: 'other' as const,
+          category: 'announcement' as const,
           capacity: 0,
           registrations: 0,
           organizerId: a.authorId,
@@ -42,14 +54,30 @@ export const StudentDashboard = () => {
           createdAt: a.createdAt
         }));
 
-      const combinedEvents = [...mockEvents, ...announcementEvents]
+      // Combine and filter for upcoming events only
+      const allEvents = [...googleEvents, ...mockEvents, ...announcementEvents];
+      const upcomingOnly = allEvents
+        .filter(event => new Date(event.date) >= now)
         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
         .slice(0, 4);
 
-      setUpcomingEvents(combinedEvents);
+      setUpcomingEvents(upcomingOnly);
+
+      // Fetch real connections from userService
+      if (user?.id) {
+        try {
+          const userConnections = await userService.getUserConnections(user.id);
+          // Filter only connected users (not pending)
+          const connectedUsers = userConnections.filter(c => c.status === 'connected');
+          setConnections(connectedUsers);
+        } catch (error) {
+          console.error('Error fetching connections:', error);
+          setConnections([]);
+        }
+      }
     };
     loadData();
-  }, []);
+  }, [user?.id]);
 
   return (
     <div className="space-y-8">
@@ -190,20 +218,28 @@ export const StudentDashboard = () => {
             </h2>
             <div className="space-y-3">
               {connections.length > 0 ? (
-                connections.map((conn) => (
-                  <div key={conn.id} className="flex items-center gap-3">
-                    <Avatar src={conn.connectedUserAvatar} name={conn.connectedUserName} size="sm" />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-slate-900 dark:text-white truncate">
-                        {conn.connectedUserName}
-                      </p>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">{conn.course}</p>
+                connections.slice(0, 5).map((conn) => {
+                  // Determine which user to display based on who the current user is
+                  const isMeRequester = conn.userId === user?.id;
+                  const displayName = isMeRequester ? conn.connectedUserName : (conn as any).requesterName || conn.connectedUserName;
+                  const displayAvatar = isMeRequester ? conn.connectedUserAvatar : (conn as any).requesterAvatar || conn.connectedUserAvatar;
+                  const displayRole = isMeRequester ? conn.connectedUserRole : (conn as any).requesterRole || conn.connectedUserRole;
+
+                  return (
+                    <div key={conn.id} className="flex items-center gap-3">
+                      <Avatar src={displayAvatar} name={displayName} size="sm" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-slate-900 dark:text-white truncate">
+                          {displayName}
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 capitalize">{displayRole}</p>
+                      </div>
+                      <Badge variant="success" size="sm">
+                        Connected
+                      </Badge>
                     </div>
-                    <Badge variant="default" size="sm">
-                      {conn.connectedUserRole}
-                    </Badge>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <p className="text-slate-600 dark:text-slate-400 text-sm">
                   No connections yet.{' '}
@@ -236,6 +272,15 @@ export const StudentDashboard = () => {
             </div>
           </Card>
         </div>
+      </div>
+
+      {/* Lost and Found Section */}
+      <div className="mt-8">
+        <LostAndFoundPanel
+          userRole={user?.role || 'student'}
+          userId={user?.id || ''}
+          userName={user?.name || ''}
+        />
       </div>
     </div>
   );

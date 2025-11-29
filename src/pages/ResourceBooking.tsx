@@ -22,6 +22,7 @@ export const ResourceBooking = () => {
   const [selectedDate, setSelectedDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
+  const [duration, setDuration] = useState<number>(0);
   const [purpose, setPurpose] = useState('');
   const [selectedResource, setSelectedResource] = useState<string>('');
 
@@ -30,6 +31,24 @@ export const ResourceBooking = () => {
     // Initialize demo resources if needed
     resourceService.initializeResources();
   }, [user]);
+
+  // Calculate duration when start/end times change
+  useEffect(() => {
+    if (startTime && endTime) {
+      const [startHour, startMin] = startTime.split(':').map(Number);
+      const [endHour, endMin] = endTime.split(':').map(Number);
+
+      const startMinutes = startHour * 60 + startMin;
+      const endMinutes = endHour * 60 + endMin;
+
+      const durationInMinutes = endMinutes - startMinutes;
+      const durationInHours = durationInMinutes / 60;
+
+      setDuration(durationInHours > 0 ? durationInHours : 0);
+    } else {
+      setDuration(0);
+    }
+  }, [startTime, endTime]);
 
   const fetchData = async () => {
     if (!user) return;
@@ -130,8 +149,8 @@ export const ResourceBooking = () => {
                 key={tab as string}
                 onClick={() => setActiveTab(tab as any)}
                 className={`px-4 py-3 font-medium border-b-2 transition-colors -mb-px ${activeTab === tab
-                    ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300'
+                  ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300'
                   }`}
               >
                 {tab === 'my-bookings' && 'My Bookings'}
@@ -269,7 +288,14 @@ export const ResourceBooking = () => {
                       value={endTime}
                       onChange={(e) => setEndTime(e.target.value)}
                     />
-                    <Input type="number" label="Duration (hours)" placeholder="2" />
+                    <Input
+                      type="number"
+                      label="Duration (hours)"
+                      value={duration > 0 ? duration.toFixed(2) : ''}
+                      placeholder="Auto-calculated"
+                      readOnly
+                      className="bg-slate-50 dark:bg-slate-800"
+                    />
                   </div>
 
                   <Input

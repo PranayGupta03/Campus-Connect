@@ -186,9 +186,100 @@ export const Chatbot = () => {
         )}
       </AnimatePresence>
 
-      <motion.button whileHover={{ scale: 1.05 }} onClick={toggleChatbot} className="fixed bottom-4 right-4 p-4 bg-blue-600 text-white rounded-full shadow-xl z-40">
-        {isOpen ? <X size={24} /> : <MessageCircle size={24} />}
-      </motion.button>
+      {/* Enhanced Chatbot Button */}
+      {!isOpen && (
+        <motion.div
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-2"
+        >
+          {/* Pulsing Ring Animation */}
+          <motion.div
+            animate={{
+              scale: [1, 1.2, 1],
+              opacity: [0.5, 0, 0.5],
+            }}
+            transition={{
+              duration: 2,
+              repeat: Infinity,
+              ease: "easeInOut"
+            }}
+            className="absolute inset-0 bg-blue-500 rounded-full"
+          />
+
+          {/* Main Button */}
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.95 }}
+            animate={{
+              y: [0, -10, 0],
+            }}
+            transition={{
+              y: {
+                duration: 2,
+                repeat: Infinity,
+                ease: "easeInOut"
+              }
+            }}
+            onClick={toggleChatbot}
+            className="relative p-4 bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-full shadow-2xl hover:shadow-blue-500/50 transition-shadow"
+          >
+            {/* Custom Logo - Bot Icon */}
+            <svg
+              width="32"
+              height="32"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="relative z-10"
+            >
+              <path
+                d="M12 2C10.9 2 10 2.9 10 4H14C14 2.9 13.1 2 12 2Z"
+                fill="currentColor"
+              />
+              <path
+                d="M18 8H6C4.9 8 4 8.9 4 10V18C4 19.1 4.9 20 6 20H18C19.1 20 20 19.1 20 18V10C20 8.9 19.1 8 18 8ZM9 16C8.45 16 8 15.55 8 15C8 14.45 8.45 14 9 14C9.55 14 10 14.45 10 15C10 15.55 9.55 16 9 16ZM15 16C14.45 16 14 15.55 14 15C14 14.45 14.45 14 15 14C15.55 14 16 14.45 16 15C16 15.55 15.55 16 15 16ZM16 12H8V11H16V12Z"
+                fill="currentColor"
+              />
+              <circle cx="12" cy="4" r="1" fill="currentColor" />
+            </svg>
+
+            {/* Notification Dot */}
+            <motion.div
+              animate={{ scale: [1, 1.2, 1] }}
+              transition={{ duration: 1, repeat: Infinity }}
+              className="absolute top-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-white"
+            />
+          </motion.button>
+
+          {/* Label */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7 }}
+            className="bg-white dark:bg-slate-800 px-3 py-1.5 rounded-full shadow-lg border border-slate-200 dark:border-slate-700"
+          >
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+              💬 Sahay
+            </p>
+          </motion.div>
+        </motion.div>
+      )}
+
+      {/* Close Button when open */}
+      {isOpen && (
+        <motion.button
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          whileHover={{ scale: 1.1, rotate: 90 }}
+          whileTap={{ scale: 0.9 }}
+          onClick={toggleChatbot}
+          className="fixed bottom-6 right-6 p-4 bg-red-500 text-white rounded-full shadow-2xl z-40 hover:bg-red-600 transition-colors"
+        >
+          <X size={24} />
+        </motion.button>
+      )}
     </>
   );
 };

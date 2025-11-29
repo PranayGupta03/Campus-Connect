@@ -1,5 +1,6 @@
 import { Card, Badge } from '../common';
 import { mockDataService } from '../../services/mockData';
+import { resourceService } from '../../services/resourceService';
 import { useAuth } from '../../contexts/AuthContext';
 import { Calendar, MessageSquare, CheckCircle, Bell, Megaphone, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -8,21 +9,33 @@ import { useState, useEffect } from 'react';
 import { AnnouncementModal } from './AnnouncementModal';
 import { announcementService } from '../../services/announcementService';
 import { emailService } from '../../services/emailService';
-import { Announcement } from '../../types';
+import { Announcement, Booking } from '../../types';
 
 export const FacultyDashboard = () => {
   const { user } = useAuth();
   const classes = mockDataService.getClasses();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
     loadAnnouncements();
+    loadPendingBookings();
   }, []);
 
   const loadAnnouncements = async () => {
     const data = await announcementService.getAnnouncements();
     setAnnouncements(data);
+  };
+
+  const loadPendingBookings = async () => {
+    try {
+      const pendingBookings = await resourceService.getPendingBookings();
+      setBookings(pendingBookings);
+    } catch (error) {
+      console.error('Error loading pending bookings:', error);
+      setBookings([]);
+    }
   };
 
   const handleCreateAnnouncement = async (data: Omit<Announcement, 'id' | 'createdAt'>) => {
@@ -42,8 +55,25 @@ export const FacultyDashboard = () => {
     });
   };
 
+  const handleApproveBooking = async (bookingId: string) => {
+    try {
+      await resourceService.updateBookingStatus(bookingId, 'approved', user?.name || 'Faculty');
+      await loadPendingBookings(); // Refresh the list
+    } catch (error) {
+      console.error('Error approving booking:', error);
+    }
+  };
+
+  const handleRejectBooking = async (bookingId: string) => {
+    try {
+      await resourceService.updateBookingStatus(bookingId, 'rejected', user?.name || 'Faculty');
+      await loadPendingBookings(); // Refresh the list
+    } catch (error) {
+      console.error('Error rejecting booking:', error);
+    }
+  };
+
   const discussions = mockDataService.getDiscussions().slice(0, 3);
-  const bookings = mockDataService.getBookings().filter(b => b.status === 'pending');
   const notifications = mockDataService.getNotifications(user?.id || '').slice(0, 3);
 
   return (
@@ -211,7 +241,7 @@ export const FacultyDashboard = () => {
             </h2>
             <div className="space-y-3">
               {bookings.length > 0 ? (
-                bookings.map((booking) => (
+                bookings.slice(0, 5).map((booking) => (
                   <div
                     key={booking.id}
                     className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg"
@@ -223,13 +253,19 @@ export const FacultyDashboard = () => {
                       {booking.userName}
                     </p>
                     <p className="text-xs text-slate-600 dark:text-slate-400">
-                      {format(parseISO(booking.date), 'MMM dd')} {booking.startTime}
+                      {booking.date ? format(parseISO(booking.date), 'MMM dd') : 'N/A'} {booking.startTime}
                     </p>
                     <div className="flex gap-2 mt-2">
-                      <button className="flex-1 px-2 py-1 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded">
+                      <button
+                        onClick={() => handleApproveBooking(booking.id)}
+                        className="flex-1 px-2 py-1 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
+                      >
                         Approve
                       </button>
-                      <button className="flex-1 px-2 py-1 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded">
+                      <button
+                        onClick={() => handleRejectBooking(booking.id)}
+                        className="flex-1 px-2 py-1 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded transition-colors"
+                      >
                         Reject
                       </button>
                     </div>
@@ -252,8 +288,8 @@ export const FacultyDashboard = () => {
                   <div
                     key={notif.id}
                     className={`p-3 rounded-lg text-sm ${notif.read
-                        ? 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400'
-                        : 'bg-blue-50 dark:bg-blue-900/20 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800'
+                      ? 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400'
+                      : 'bg-blue-50 dark:bg-blue-900/20 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800'
                       }`}
                   >
                     <p className="font-medium">{notif.title}</p>

@@ -143,3 +143,25 @@ export interface Resource {
   available: number;
   description?: string;
 }
+
+export interface LostAndFoundItem {
+  id: string;
+  title: string;
+  description: string;
+  category: 'lost' | 'found';
+  itemType: string; // e.g., "Phone", "Wallet", "Keys", "Bag", etc.
+  location: string;
+  imageUrl?: string;
+  reportedById: string;
+  reportedByName: string;
+  reportedByRole: UserRole;
+  status: 'pending' | 'verified' | 'claimed' | 'rejected';
+  verifiedBy?: string; // Faculty ID who verified
+  verifiedByName?: string;
+  verifiedAt?: string;
+  claimedBy?: string;
+  claimedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
