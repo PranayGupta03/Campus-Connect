@@ -6,7 +6,6 @@ import {
     addDoc,
     updateDoc,
     doc,
-    getDoc,
     writeBatch
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
@@ -40,6 +39,21 @@ export const resourceService = {
             } as Booking));
         } catch (error) {
             console.error('Error fetching user bookings:', error);
+            throw error;
+        }
+    },
+
+    // Get all bookings (for admin)
+    getAllBookings: async (): Promise<Booking[]> => {
+        try {
+            const bookingsRef = collection(db, 'bookings');
+            const snapshot = await getDocs(bookingsRef);
+            return snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            } as Booking));
+        } catch (error) {
+            console.error('Error fetching all bookings:', error);
             throw error;
         }
     },

@@ -1,12 +1,12 @@
-import { 
-  collection, 
-  query, 
-  where, 
-  getDocs, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  doc, 
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
   serverTimestamp,
   getDoc
 } from 'firebase/firestore';
@@ -18,10 +18,10 @@ export const userService = {
   getAllUsers: async (role?: UserRole): Promise<User[]> => {
     try {
       const usersRef = collection(db, 'users');
-      const q = role 
+      const q = role
         ? query(usersRef, where('role', '==', role))
         : query(usersRef);
-      
+
       const snapshot = await getDocs(q);
       return snapshot.docs.map(doc => ({
         id: doc.id,
@@ -42,7 +42,7 @@ export const userService = {
       const q2 = query(connectionsRef, where('connectedUserId', '==', userId));
 
       const [snapshot1, snapshot2] = await Promise.all([getDocs(q1), getDocs(q2)]);
-      
+
       const connections1 = snapshot1.docs.map(doc => ({ id: doc.id, ...doc.data() } as Connection));
       const connections2 = snapshot2.docs.map(doc => ({ id: doc.id, ...doc.data() } as Connection));
 
@@ -59,12 +59,12 @@ export const userService = {
       // Check if connection already exists
       const connectionsRef = collection(db, 'connections');
       const q = query(
-        connectionsRef, 
+        connectionsRef,
         where('userId', '==', currentUserId),
         where('connectedUserId', '==', targetUserId)
       );
       const existing = await getDocs(q);
-      
+
       if (!existing.empty) {
         throw new Error('Connection request already sent');
       }
@@ -116,6 +116,16 @@ export const userService = {
       await deleteDoc(doc(db, 'connections', connectionId));
     } catch (error) {
       console.error('Error removing connection:', error);
+      throw error;
+    }
+  },
+
+  // Delete a user (Admin only)
+  deleteUser: async (userId: string): Promise<void> => {
+    try {
+      await deleteDoc(doc(db, 'users', userId));
+    } catch (error) {
+      console.error('Error deleting user:', error);
       throw error;
     }
   }

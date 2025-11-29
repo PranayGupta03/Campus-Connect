@@ -4,12 +4,10 @@ import {
     getDocs,
     query,
     orderBy,
-    Timestamp,
-    where
+    Timestamp
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { Announcement } from '../types';
-import { mockDataService } from './mockData';
 
 const COLLECTION_NAME = 'announcements';
 
@@ -64,17 +62,10 @@ export const announcementService = {
                 });
             });
 
-            // Combine with mock data for demo completeness if DB is empty or for hybrid view
-            const mockAnnouncements = mockDataService.getAnnouncements();
-
-            // If we have DB data, return it combined with mock (or just DB depending on preference)
-            // For this user, let's return combined to ensure UI isn't empty
-            return [...announcements, ...mockAnnouncements].sort((a, b) =>
-                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-            );
+            return announcements;
         } catch (error) {
             console.error('Error fetching announcements:', error);
-            return mockDataService.getAnnouncements();
+            return [];
         }
     }
 };

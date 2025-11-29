@@ -20,7 +20,7 @@ export interface LoginCredentials {
 export interface SignupData extends LoginCredentials {
   name: string;
   confirmPassword: string;
-  role: 'student' | 'faculty';
+  role: 'student' | 'faculty' | 'admin';
   course?: string;
   department?: string;
   year?: number;
@@ -183,7 +183,7 @@ export const authService = {
   },
 
   completeProfile: async (userId: string, profileData: {
-    role: 'student' | 'faculty';
+    role: 'student' | 'faculty' | 'admin';
     course?: string;
     department?: string;
     year?: number;

@@ -13,10 +13,11 @@ export const Signup = () => {
     email: '',
     password: '',
     confirmPassword: '',
-    role: 'student' as 'student' | 'faculty',
+    role: 'student' as 'student' | 'faculty' | 'admin',
     course: '',
     department: '',
-    year: undefined as number | undefined
+    year: undefined as number | undefined,
+    adminCode: ''
   });
   const [formError, setFormError] = useState('');
 
@@ -36,6 +37,11 @@ export const Signup = () => {
 
     if (formData.password.length < 6) {
       setFormError('Password must be at least 6 characters');
+      return;
+    }
+
+    if (formData.role === 'admin' && formData.adminCode !== 'ADMIN2024') {
+      setFormError('Invalid Admin Secret Code');
       return;
     }
 
@@ -142,12 +148,13 @@ export const Signup = () => {
               </label>
               <select
                 value={formData.role}
-                onChange={(e) => setFormData({ ...formData, role: e.target.value as 'student' | 'faculty' })}
+                onChange={(e) => setFormData({ ...formData, role: e.target.value as 'student' | 'faculty' | 'admin' })}
                 disabled={isLoading}
                 className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="student">Student</option>
                 <option value="faculty">Faculty</option>
+                <option value="admin">Admin</option>
               </select>
             </div>
 
@@ -162,8 +169,6 @@ export const Signup = () => {
                 />
 
                 <div className="grid grid-cols-2 gap-4">
-
-
                   <Input
                     label="Year of Study"
                     type="number"
@@ -183,6 +188,18 @@ export const Signup = () => {
                 value={formData.department}
                 onChange={(e) => setFormData({ ...formData, department: e.target.value })}
                 disabled={isLoading}
+              />
+            )}
+
+            {formData.role === 'admin' && (
+              <Input
+                label="Admin Secret Code"
+                type="password"
+                placeholder="Enter admin code"
+                value={formData.adminCode}
+                onChange={(e) => setFormData({ ...formData, adminCode: e.target.value })}
+                disabled={isLoading}
+                required
               />
             )}
 
