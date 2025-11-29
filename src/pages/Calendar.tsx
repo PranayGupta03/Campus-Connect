@@ -194,14 +194,14 @@ export const CalendarPage = () => {
             <motion.div
               key={day.toString()}
               whileHover={{ scale: 1.02 }}
-              className={`p-2 min-h-28 border rounded-lg cursor-pointer transition-all ${isCurrentMonth
+              className={`p-1 md:p-2 min-h-20 md:min-h-28 border rounded-lg cursor-pointer transition-all ${isCurrentMonth
                 ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:shadow-md'
                 : 'bg-slate-100 dark:bg-slate-900 border-slate-300 dark:border-slate-600 opacity-50'
                 } ${isToday ? 'ring-2 ring-blue-500' : ''}`}
               onClick={() => handleDateClick(day)}
             >
               <p
-                className={`font-semibold text-sm mb-2 ${isCurrentMonth
+                className={`font-semibold text-xs md:text-sm mb-1 md:mb-2 ${isCurrentMonth
                   ? 'text-slate-900 dark:text-white'
                   : 'text-slate-500 dark:text-slate-400'
                   } ${isToday ? 'text-blue-600 dark:text-blue-400' : ''}`}
@@ -212,7 +212,7 @@ export const CalendarPage = () => {
                 {dayEvents.slice(0, 1).map(event => (
                   <div
                     key={event.id}
-                    className="text-xs p-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded truncate"
+                    className="text-[10px] md:text-xs p-0.5 md:p-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded truncate"
                     title={event.title}
                   >
                     {event.title}
@@ -220,14 +220,14 @@ export const CalendarPage = () => {
                 ))}
                 {dayNote && (
                   <div
-                    className="text-xs p-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded line-clamp-2"
+                    className="text-[10px] md:text-xs p-0.5 md:p-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded line-clamp-2"
                     title={dayNote.note}
                   >
                     📝 {dayNote.note}
                   </div>
                 )}
                 {dayEvents.length > 1 && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-[10px] md:text-xs text-slate-500 dark:text-slate-400">
                     +{dayEvents.length - 1} more
                   </p>
                 )}

@@ -136,7 +136,7 @@ export const StudentDashboard = () => {
                     key={event.id}
                     className="p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                   >
-                    <div className="flex items-start justify-between">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                       <div className="flex-1">
                         <h3 className="font-semibold text-slate-900 dark:text-white">{event.title}</h3>
                         <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -144,7 +144,7 @@ export const StudentDashboard = () => {
                         </p>
                         <p className="text-sm text-slate-600 dark:text-slate-400">{event.location}</p>
                       </div>
-                      <Badge variant="primary" size="sm">
+                      <Badge variant="primary" size="sm" className="self-start sm:self-auto">
                         {event.registrations}/{event.capacity}
                       </Badge>
                     </div>

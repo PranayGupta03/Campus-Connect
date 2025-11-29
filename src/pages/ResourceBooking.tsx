@@ -141,7 +141,7 @@ export const ResourceBooking = () => {
           <p className="text-slate-600 dark:text-slate-400">Book study rooms, labs, and other resources</p>
         </div>
 
-        <div className="mb-6 flex gap-4 border-b border-slate-200 dark:border-slate-700">
+        <div className="mb-6 flex gap-4 border-b border-slate-200 dark:border-slate-700 overflow-x-auto pb-1">
           {['my-bookings', 'book', user?.role === 'faculty' && 'approvals']
             .filter(Boolean)
             .map(tab => (
@@ -366,7 +366,7 @@ export const ResourceBooking = () => {
                   transition={{ delay: index * 0.05 }}
                 >
                   <Card>
-                    <div className="flex items-start justify-between">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                       <div className="flex-1">
                         <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                           {booking.resourceName}
@@ -388,23 +388,24 @@ export const ResourceBooking = () => {
                           </div>
                         </div>
                       </div>
-                      <div className="flex gap-2 ml-4">
+                      <div className="flex gap-2 w-full sm:w-auto">
                         <Button
                           size="sm"
-                          className="bg-green-600 hover:bg-green-700"
+                          className="bg-green-600 hover:bg-green-700 flex-1 sm:flex-none"
                           onClick={() => handleUpdateStatus(booking.id, 'approved')}
                           disabled={actionLoading === booking.id}
                         >
-                          <CheckCircle size={16} />
+                          <CheckCircle size={16} className="mr-1" />
                           Approve
                         </Button>
                         <Button
                           size="sm"
                           variant="danger"
+                          className="flex-1 sm:flex-none"
                           onClick={() => handleUpdateStatus(booking.id, 'rejected')}
                           disabled={actionLoading === booking.id}
                         >
-                          <AlertCircle size={16} />
+                          <AlertCircle size={16} className="mr-1" />
                           Reject
                         </Button>
                       </div>

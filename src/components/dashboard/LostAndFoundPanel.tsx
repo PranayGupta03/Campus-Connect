@@ -121,7 +121,7 @@ export const LostAndFoundPanel = ({ userRole, userId, userName }: LostAndFoundPa
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <Package className="w-6 h-6 text-blue-600" />
@@ -131,13 +131,13 @@ export const LostAndFoundPanel = ({ userRole, userId, userName }: LostAndFoundPa
                         Report lost items or help others find their belongings
                     </p>
                 </div>
-                <Button onClick={() => setShowReportModal(true)} size="sm">
+                <Button onClick={() => setShowReportModal(true)} size="sm" className="w-full sm:w-auto">
                     <Upload size={16} className="mr-2" />
                     Report Item
                 </Button>
             </div>
 
-            <div className="flex gap-2 border-b border-slate-200 dark:border-slate-700">
+            <div className="flex gap-2 border-b border-slate-200 dark:border-slate-700 overflow-x-auto pb-1">
                 {(['all', 'lost', 'found'] as const).map(tab => (
                     <button
                         key={tab}

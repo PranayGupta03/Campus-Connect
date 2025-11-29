@@ -88,7 +88,7 @@ export const AdminDashboard = () => {
     return (
         <div className="space-y-8">
             {/* Header */}
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
                         Admin Portal
@@ -97,7 +97,7 @@ export const AdminDashboard = () => {
                         Welcome back, Vice Chancellor {user?.name}
                     </p>
                 </div>
-                <Button onClick={() => setIsAnnouncementModalOpen(true)}>
+                <Button onClick={() => setIsAnnouncementModalOpen(true)} className="w-full md:w-auto">
                     <Bell className="w-4 h-4 mr-2" />
                     System Announcement
                 </Button>
@@ -105,6 +105,7 @@ export const AdminDashboard = () => {
 
             {/* Stats Overview */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* ... stats cards ... */}
                 <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-800">
                     <div className="flex items-center gap-4">
                         <div className="p-3 bg-blue-100 dark:bg-blue-800 rounded-lg">
@@ -159,14 +160,14 @@ export const AdminDashboard = () => {
             </div>
 
             {/* Tabs Navigation */}
-            <div className="flex gap-2 border-b border-slate-200 dark:border-slate-700">
+            <div className="flex gap-2 border-b border-slate-200 dark:border-slate-700 overflow-x-auto pb-1">
                 {(['overview', 'users', 'bookings', 'lostfound'] as const).map(tab => (
                     <button
                         key={tab}
                         onClick={() => setActiveTab(tab)}
-                        className={`px-4 py-2 font-medium transition-colors border-b-2 ${activeTab === tab
-                                ? 'border-blue-600 text-blue-600'
-                                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        className={`px-4 py-2 font-medium transition-colors border-b-2 whitespace-nowrap ${activeTab === tab
+                            ? 'border-blue-600 text-blue-600'
+                            : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                             }`}
                     >
                         {tab.charAt(0).toUpperCase() + tab.slice(1)}

@@ -121,7 +121,7 @@ export const Connections = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex space-x-4 mb-6 border-b border-slate-200 dark:border-slate-700">
+        <div className="flex space-x-4 mb-6 border-b border-slate-200 dark:border-slate-700 overflow-x-auto pb-1">
           <button
             onClick={() => setActiveTab('my_connections')}
             className={`pb-2 px-4 text-sm font-medium transition-colors relative ${activeTab === 'my_connections'
